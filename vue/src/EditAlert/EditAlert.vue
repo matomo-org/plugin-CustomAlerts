@@ -477,6 +477,11 @@ export default defineComponent({
       this.reportOptions = options;
     },
     sendApiRequest(method: string, postParams: QueryParameters) {
+      // a click can still arrive before the button is re-rendered as disabled
+      if (this.isLoading) {
+        return;
+      }
+
       this.isLoading = true;
 
       const { period } = this.actualAlert;
@@ -492,11 +497,12 @@ export default defineComponent({
           action: 'index',
         });
       }).catch((e) => {
+        // on success saving stays in progress until the redirect has left the page
+        this.isLoading = false;
+
         if (!showHttpErrorMessage(e)) {
           throw e;
         }
-      }).finally(() => {
-        this.isLoading = false;
       });
     },
     getValuesForReportAndMetric(request: { term: string }, response: (v: unknown) => void) {
