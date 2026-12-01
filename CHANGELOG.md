@@ -1,9 +1,6 @@
 ## Changelog
 
-6.0.6
-- Fixed duplicate alerts being created when the Save button was clicked several times while saving
-
-* 6.0.5 - Updated translations
+* 6.0.5 - Updated translations. Fixed duplicate alerts being created when the Save button was clicked several times while saving
 * 6.0.4 - 2026-11-30 - Improved validation of the alert ID in `CustomAlerts.getAlert`, `CustomAlerts.editAlert`, `CustomAlerts.deleteAlert` and `CustomAlerts.getValuesForAlertInPast`; a non-integer alert ID is now rejected with HTTP 400. Answered requests for another user's alert with HTTP 404, the same as for a missing alert, instead of HTTP 403, except for a superuser, who can list every user's alerts and is still answered with HTTP 403. Removed alerts left behind by a deleted user when a new user is created with the same login
 * 6.0.3 - 2026-11-23 - Updated translations
 * 6.0.2 - 2026-11-09 - Answered requests for a missing alert with HTTP 404 and for another user's alert with HTTP 403, instead of HTTP 200 with an error message or HTTP 500. Answered requests with invalid alert settings with HTTP 400, instead of HTTP 200 with an error message or HTTP 500
