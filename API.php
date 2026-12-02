@@ -11,6 +11,7 @@ namespace Piwik\Plugins\CustomAlerts;
 
 use Piwik\Common;
 use Piwik\Exception\ThingNotFoundException;
+use Piwik\Http\BadRequestException;
 use Piwik\Piwik;
 use Piwik\Site;
 
@@ -128,8 +129,12 @@ class API extends \Piwik\Plugin\API
      * @param 'day'|'week'|'month' $period Alert period.
      *                                     Allowed values: day, week, month.
      * @param bool $emailMe Whether to notify the current user by email when the alert triggers.
-     * @param list<string> $additionalEmails Additional email recipients for email notifications.
-     * @param list<string> $phoneNumbers Mobile Messaging recipients when the mobile channel is enabled.
+     * @param list<string>|null $additionalEmails Additional email recipients for email notifications.
+     *                                            Missing, empty or null means no additional recipients.
+     *                                            Any other value that is not a list is rejected.
+     * @param list<string>|null $phoneNumbers Mobile Messaging recipients when the mobile channel is enabled.
+     *                                        Missing, empty or null means no phone numbers.
+     *                                        Any other value that is not a list is rejected.
      * @param string $metric Metric unique ID to evaluate, for example nb_uniq_visits or sum_visit_length.
      * @param string $metricCondition Comparison rule to apply to the metric.
      *                                Allowed values: less_than, greater_than, decrease_more_than,
@@ -151,9 +156,29 @@ class API extends \Piwik\Plugin\API
      * @param string $description Optional alert description (max 255 characters).
      * @return int ID of the newly created alert.
      */
-    public function addAlert($name, $idSites, $period, $emailMe, $additionalEmails, $phoneNumbers, $metric, $metricCondition, $metricValue, $comparedTo, $reportUniqueId, $reportCondition = false, $reportValue = false, array $reportMediums = [], string $slackChannelID = '', string $msTeamsWebhookUrl = '', string $description = '')
-    {
+    public function addAlert(
+        $name,
+        $idSites,
+        $period,
+        $emailMe,
+        ?array $additionalEmails,
+        ?array $phoneNumbers,
+        $metric,
+        $metricCondition,
+        $metricValue,
+        $comparedTo,
+        $reportUniqueId,
+        $reportCondition = false,
+        $reportValue = false,
+        array $reportMediums = [],
+        string $slackChannelID = '',
+        string $msTeamsWebhookUrl = '',
+        string $description = ''
+    ) {
         $idSites          = Site::getIdSitesFromIdSitesString($idSites);
+
+        $this->checkListParameterWasNotSentAsNonArray('additionalEmails', $additionalEmails);
+        $this->checkListParameterWasNotSentAsNonArray('phoneNumbers', $phoneNumbers);
 
         $this->checkAlert($idSites, $name, $description, $period, $emailMe, $additionalEmails, $phoneNumbers, $slackChannelID, $msTeamsWebhookUrl, $metricCondition, $metric, $comparedTo, $reportCondition, $reportUniqueId, $reportMediums);
 
@@ -171,6 +196,22 @@ class API extends \Piwik\Plugin\API
         return $this->getModel()->createAlert($name, $idSites, $login, $period, $emailMe, $additionalEmails, $phoneNumbers, $metric, $metricCondition, $metricValue, $comparedTo, $reportUniqueId, $reportCondition, $reportValue, $reportMediums, $slackChannelID, $msTeamsWebhookUrl, $description);
     }
 
+    /**
+     * Auto-sanitized API parameters fall back to null when the request holds a value of the wrong type,
+     * so a non-array value (eg additionalEmails=a@example.com) would otherwise be saved as no entries.
+     */
+    private function checkListParameterWasNotSentAsNonArray(string $name, ?array $value): void
+    {
+        if ($value !== null) {
+            return;
+        }
+
+        $requestValue = \Piwik\Request::fromRequest()->getParameter($name, '');
+        if (!is_array($requestValue) && $requestValue !== '') {
+            throw new BadRequestException(Piwik::translate('General_InvalidValueForParameter', [$name]));
+        }
+    }
+
     private function filterAdditionalEmails($additionalEmails)
     {
         if (empty($additionalEmails)) {
@@ -178,7 +219,7 @@ class API extends \Piwik\Plugin\API
         }
 
         foreach ($additionalEmails as &$email) {
-            $email = trim($email);
+            $email = trim((string) $email);
             if (empty($email)) {
                 $email = false;
             }
@@ -189,10 +230,14 @@ class API extends \Piwik\Plugin\API
 
     private function filterPhoneNumbers($phoneNumbers)
     {
+        if (empty($phoneNumbers)) {
+            return [];
+        }
+
         $availablePhoneNumbers = (new \Piwik\Plugins\MobileMessaging\Model())->getActivatedPhoneNumbers(Piwik::getCurrentUserLogin());
 
         foreach ($phoneNumbers as $key => &$phoneNumber) {
-            $phoneNumber = trim($phoneNumber);
+            $phoneNumber = trim((string) $phoneNumber);
 
             if (!in_array($phoneNumber, $availablePhoneNumbers)) {
                 unset($phoneNumbers[$key]);
@@ -241,8 +286,12 @@ class API extends \Piwik\Plugin\API
      * @param 'day'|'week'|'month' $period Alert period.
      *                                     Allowed values: day, week, month.
      * @param bool $emailMe Whether to notify the current user by email when the alert triggers.
-     * @param list<string> $additionalEmails Additional email recipients for email notifications.
-     * @param list<string> $phoneNumbers Mobile Messaging recipients when the mobile channel is enabled.
+     * @param list<string>|null $additionalEmails Additional email recipients for email notifications.
+     *                                            Missing, empty or null means no additional recipients.
+     *                                            Any other value that is not a list is rejected.
+     * @param list<string>|null $phoneNumbers Mobile Messaging recipients when the mobile channel is enabled.
+     *                                        Missing, empty or null means no phone numbers.
+     *                                        Any other value that is not a list is rejected.
      * @param string $metric Metric unique ID to evaluate, for example nb_uniq_visits or sum_visit_length.
      * @param string $metricCondition Comparison rule to apply to the metric.
      *                                Allowed values: less_than, greater_than, decrease_more_than,
@@ -265,12 +314,33 @@ class API extends \Piwik\Plugin\API
      *
      * @return int Updated alert ID.
      */
-    public function editAlert(int $idAlert, $name, $idSites, $period, $emailMe, $additionalEmails, $phoneNumbers, $metric, $metricCondition, $metricValue, $comparedTo, $reportUniqueId, $reportCondition = false, $reportValue = false, array $reportMediums = [], string $slackChannelID = '', string $msTeamsWebhookUrl = '', string $description = '')
-    {
+    public function editAlert(
+        int $idAlert,
+        $name,
+        $idSites,
+        $period,
+        $emailMe,
+        ?array $additionalEmails,
+        ?array $phoneNumbers,
+        $metric,
+        $metricCondition,
+        $metricValue,
+        $comparedTo,
+        $reportUniqueId,
+        $reportCondition = false,
+        $reportValue = false,
+        array $reportMediums = [],
+        string $slackChannelID = '',
+        string $msTeamsWebhookUrl = '',
+        string $description = ''
+    ) {
         // make sure alert exists and user has permission to read
         $this->getAlert($idAlert);
 
         $idSites          = Site::getIdSitesFromIdSitesString($idSites);
+
+        $this->checkListParameterWasNotSentAsNonArray('additionalEmails', $additionalEmails);
+        $this->checkListParameterWasNotSentAsNonArray('phoneNumbers', $phoneNumbers);
 
         $this->checkAlert($idSites, $name, $description, $period, $emailMe, $additionalEmails, $phoneNumbers, $slackChannelID, $msTeamsWebhookUrl, $metricCondition, $metric, $comparedTo, $reportCondition, $reportUniqueId, $reportMediums);
 
