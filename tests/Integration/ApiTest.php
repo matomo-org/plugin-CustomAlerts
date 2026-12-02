@@ -305,6 +305,48 @@ class ApiTest extends BaseTest
         yield 'empty strings' => [['additionalEmails' => '', 'phoneNumbers' => '']];
     }
 
+    /**
+     * @dataProvider getNonArrayOptionalListFieldValues
+     */
+    public function test_addAlert_shouldFail_IfOptionalListFieldIsNotAnArray(string $paramName, array $listFields)
+    {
+        $this->setSuperUser();
+        $alertCountBefore = count($this->api->getAlerts([$this->idSite]));
+
+        try {
+            Request::processRequest('CustomAlerts.addAlert', array_merge($this->getAlertRequestParams('NonArrayAlert'), $listFields));
+            $this->fail('Expected a BadRequestException for a non-array ' . $paramName);
+        } catch (\Exception $e) {
+            $this->assertStringContainsString('General_InvalidValueForParameter', $e->getMessage());
+        }
+
+        $this->assertCount($alertCountBefore, $this->api->getAlerts([$this->idSite]));
+    }
+
+    /**
+     * @dataProvider getNonArrayOptionalListFieldValues
+     */
+    public function test_editAlert_shouldFail_IfOptionalListFieldIsNotAnArray(string $paramName, array $listFields)
+    {
+        $this->setSuperUser();
+        $alertBefore = $this->api->getAlert(2);
+
+        try {
+            Request::processRequest('CustomAlerts.editAlert', array_merge(['idAlert' => 2], $this->getAlertRequestParams('EditedAlert'), $listFields));
+            $this->fail('Expected a BadRequestException for a non-array ' . $paramName);
+        } catch (\Exception $e) {
+            $this->assertStringContainsString('General_InvalidValueForParameter', $e->getMessage());
+        }
+
+        $this->assertEquals($alertBefore, $this->api->getAlert(2));
+    }
+
+    public function getNonArrayOptionalListFieldValues(): iterable
+    {
+        yield 'additionalEmails as a string' => ['additionalEmails', ['additionalEmails' => 'a@example.com']];
+        yield 'phoneNumbers as a string' => ['phoneNumbers', ['phoneNumbers' => '+15550100']];
+    }
+
     private function getAlertRequestParams(string $name): array
     {
         return [
