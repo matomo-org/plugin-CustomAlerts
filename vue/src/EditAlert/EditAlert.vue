@@ -448,7 +448,19 @@ export default defineComponent({
       });
     }, 1000);
   },
+  mounted() {
+    window.addEventListener('pageshow', this.onPageShow);
+  },
+  beforeUnmount() {
+    window.removeEventListener('pageshow', this.onPageShow);
+  },
   methods: {
+    onPageShow(event: PageTransitionEvent) {
+      // the browser's back button can restore the page as it was left, while saving
+      if (event.persisted) {
+        this.isLoading = false;
+      }
+    },
     renderForm(data: ReportMetadata[]) {
       const options: Option[] = [];
       this.actualReportMetadata = null;
@@ -477,6 +489,11 @@ export default defineComponent({
       this.reportOptions = options;
     },
     sendApiRequest(method: string, postParams: QueryParameters) {
+      // a click can still arrive before the button is re-rendered as disabled
+      if (this.isLoading) {
+        return;
+      }
+
       this.isLoading = true;
 
       const { period } = this.actualAlert;
@@ -492,11 +509,12 @@ export default defineComponent({
           action: 'index',
         });
       }).catch((e) => {
+        // on success saving stays in progress until the redirect has left the page
+        this.isLoading = false;
+
         if (!showHttpErrorMessage(e)) {
           throw e;
         }
-      }).finally(() => {
-        this.isLoading = false;
       });
     },
     getValuesForReportAndMetric(request: { term: string }, response: (v: unknown) => void) {
