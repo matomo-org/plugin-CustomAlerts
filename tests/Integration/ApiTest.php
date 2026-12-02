@@ -306,6 +306,9 @@ class ApiTest extends BaseTest
     }
 
     /**
+     * Runs the whole API request path. Request::processRequest() replaces the thrown exception by a plain
+     * Exception without code in tests, so only the message is checked here; the tests below pin the class and code.
+     *
      * @dataProvider getNonArrayOptionalListFieldValues
      */
     public function test_addAlert_shouldFail_IfOptionalListFieldIsNotAnArray(string $paramName, array $listFields)
@@ -316,8 +319,7 @@ class ApiTest extends BaseTest
         try {
             Request::processRequest('CustomAlerts.addAlert', array_merge($this->getAlertRequestParams('NonArrayAlert'), $listFields));
             $this->fail('Expected a BadRequestException for a non-array ' . $paramName);
-        } catch (\Piwik\Http\BadRequestException $e) {
-            $this->assertSame(400, $e->getCode());
+        } catch (\Exception $e) {
             $this->assertStringContainsString('General_InvalidValueForParameter', $e->getMessage());
         }
 
@@ -335,18 +337,89 @@ class ApiTest extends BaseTest
         try {
             Request::processRequest('CustomAlerts.editAlert', array_merge(['idAlert' => 2], $this->getAlertRequestParams('EditedAlert'), $listFields));
             $this->fail('Expected a BadRequestException for a non-array ' . $paramName);
-        } catch (\Piwik\Http\BadRequestException $e) {
-            $this->assertSame(400, $e->getCode());
+        } catch (\Exception $e) {
             $this->assertStringContainsString('General_InvalidValueForParameter', $e->getMessage());
         }
 
         $this->assertEquals($alertBefore, $this->api->getAlert(2));
     }
 
+    /**
+     * A core that hands the API method null for a non-array value must still get an HTTP 400 from the plugin.
+     *
+     * @dataProvider getNonArrayOptionalListFieldValues
+     */
+    public function test_addAlert_shouldThrowBadRequest_IfOptionalListFieldWasSentAsNonArray(string $paramName, array $listFields)
+    {
+        $this->setSuperUser();
+        $this->expectNonArrayListFieldBadRequest();
+
+        $this->callWithRequestParameters($listFields, function () use ($paramName) {
+            $this->api->addAlert(
+                'NonArrayAlert',
+                $this->idSite,
+                'day',
+                1,
+                $paramName === 'additionalEmails' ? null : [],
+                $paramName === 'phoneNumbers' ? null : [],
+                'nb_visits',
+                'greater_than',
+                100,
+                1,
+                'MultiSites_getOne'
+            );
+        });
+    }
+
+    /**
+     * @dataProvider getNonArrayOptionalListFieldValues
+     */
+    public function test_editAlert_shouldThrowBadRequest_IfOptionalListFieldWasSentAsNonArray(string $paramName, array $listFields)
+    {
+        $this->setSuperUser();
+        $this->expectNonArrayListFieldBadRequest();
+
+        $this->callWithRequestParameters($listFields, function () use ($paramName) {
+            $this->api->editAlert(
+                2,
+                'EditedAlert',
+                $this->idSite,
+                'day',
+                1,
+                $paramName === 'additionalEmails' ? null : [],
+                $paramName === 'phoneNumbers' ? null : [],
+                'nb_visits',
+                'greater_than',
+                100,
+                1,
+                'MultiSites_getOne'
+            );
+        });
+    }
+
     public function getNonArrayOptionalListFieldValues(): iterable
     {
         yield 'additionalEmails as a string' => ['additionalEmails', ['additionalEmails' => 'a@example.com']];
         yield 'phoneNumbers as a string' => ['phoneNumbers', ['phoneNumbers' => '+15550100']];
+    }
+
+    private function expectNonArrayListFieldBadRequest(): void
+    {
+        $this->expectException(\Piwik\Http\BadRequestException::class);
+        $this->expectExceptionCode(400);
+        $this->expectExceptionMessage('General_InvalidValueForParameter');
+    }
+
+    private function callWithRequestParameters(array $parameters, callable $callback): void
+    {
+        $backupGet = $_GET;
+        $_GET = array_merge($_GET, $parameters);
+
+        try {
+            $callback();
+        } finally {
+            $_GET = $backupGet;
+        }
     }
 
     private function getAlertRequestParams(string $name): array
