@@ -316,7 +316,8 @@ class ApiTest extends BaseTest
         try {
             Request::processRequest('CustomAlerts.addAlert', array_merge($this->getAlertRequestParams('NonArrayAlert'), $listFields));
             $this->fail('Expected a BadRequestException for a non-array ' . $paramName);
-        } catch (\Exception $e) {
+        } catch (\Piwik\Http\BadRequestException $e) {
+            $this->assertSame(400, $e->getCode());
             $this->assertStringContainsString('General_InvalidValueForParameter', $e->getMessage());
         }
 
@@ -334,7 +335,8 @@ class ApiTest extends BaseTest
         try {
             Request::processRequest('CustomAlerts.editAlert', array_merge(['idAlert' => 2], $this->getAlertRequestParams('EditedAlert'), $listFields));
             $this->fail('Expected a BadRequestException for a non-array ' . $paramName);
-        } catch (\Exception $e) {
+        } catch (\Piwik\Http\BadRequestException $e) {
+            $this->assertSame(400, $e->getCode());
             $this->assertStringContainsString('General_InvalidValueForParameter', $e->getMessage());
         }
 
