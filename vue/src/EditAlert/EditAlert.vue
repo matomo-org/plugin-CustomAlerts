@@ -448,7 +448,19 @@ export default defineComponent({
       });
     }, 1000);
   },
+  mounted() {
+    window.addEventListener('pageshow', this.onPageShow);
+  },
+  beforeUnmount() {
+    window.removeEventListener('pageshow', this.onPageShow);
+  },
   methods: {
+    onPageShow(event: PageTransitionEvent) {
+      // the browser's back button can restore the page as it was left, while saving
+      if (event.persisted) {
+        this.isLoading = false;
+      }
+    },
     renderForm(data: ReportMetadata[]) {
       const options: Option[] = [];
       this.actualReportMetadata = null;

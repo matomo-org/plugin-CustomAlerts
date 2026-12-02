@@ -196,6 +196,18 @@ describe("CustomAlerts", function () {
         await page.waitForTimeout(250);
     }
 
+    // saves the form, but holds back the redirect to the list, so the form stays open after the request finished
+    async function saveWithoutLeavingPage() {
+        await page.evaluate(function () {
+            window.piwikHelper.redirectToUrl = function (url) {
+                window.redirectAfterSave = url;
+            };
+        });
+        await page.click('.matomo-save-button input');
+        await page.waitForFunction('!!window.redirectAfterSave');
+        await page.waitForTimeout(250); // give the page time to re-render the button after the request
+    }
+
     it('should create only one alert when save is clicked several times in a row', async function () {
         await openNewAlertForm('Rapid Click Alert');
 
@@ -217,15 +229,7 @@ describe("CustomAlerts", function () {
     it('should keep save disabled after the alert was saved until the page has changed', async function () {
         await openNewAlertForm('Slow Redirect Alert');
 
-        // hold back the redirect to the list, so there is time to click again once the request finished
-        await page.evaluate(function () {
-            window.piwikHelper.redirectToUrl = function (url) {
-                window.redirectAfterSave = url;
-            };
-        });
-        await page.click('.matomo-save-button input');
-        await page.waitForFunction('!!window.redirectAfterSave');
-        await page.waitForTimeout(250); // give the page time to re-render the button after the request
+        await saveWithoutLeavingPage();
 
         expect(await page.evaluate('$(".matomo-save-button input").is(":disabled")')).to.equal(true);
 
@@ -235,5 +239,21 @@ describe("CustomAlerts", function () {
         await page.goto("?" + generalParams + "&module=CustomAlerts&action=index");
         await page.waitForNetworkIdle();
         expect(await countAlertsNamed('Slow Redirect Alert')).to.equal(1);
+    });
+
+    it('should enable save again when the saved form is restored with the back button', async function () {
+        await openNewAlertForm('Restored Form Alert');
+
+        await saveWithoutLeavingPage();
+
+        expect(await page.evaluate('$(".matomo-save-button input").is(":disabled")')).to.equal(true);
+
+        // what the browser fires when it shows the page again from the back/forward cache
+        await page.evaluate(function () {
+            window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        });
+        await page.waitForFunction('!$(".matomo-save-button input").is(":disabled")');
+
+        expect(await page.evaluate('$(".matomo-save-button input").is(":disabled")')).to.equal(false);
     });
 });
