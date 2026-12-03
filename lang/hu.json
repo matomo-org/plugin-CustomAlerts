@@ -1,6 +1,21 @@
 {
     "CustomAlerts": {
+        "Alert": "Riasztás",
+        "Alerts": "Riasztások",
+        "CreateNewAlert": "Új riasztás létrehozása",
+        "MailAlertContent": "A(z) %1$s riasztás aktiválódott, mert a(z) %3$s jelentés %2$s mutatója %4$s.",
+        "MailAlertSubject": "Új riasztás a(z) %1$s webhelyhez [%2$s]",
+        "MailEnd": "Jó elemzést kívánunk!",
+        "MailText": "Az aktiválódott riasztások az alábbi táblázatban szerepelnek. Az egyéni riasztások beállításainak módosításához jelentkezzen be, és nyissa meg a Riasztások oldalt.",
+        "MailTextForSiteOnDate": "A(z) %1$s esetében a(z) %2$s napon aktiválódott riasztások az alábbi táblázatban szerepelnek. Az egyéni riasztások beállításainak módosításához jelentkezzen be, és nyissa meg a Riasztások oldalt.",
         "MediumEmail": "E-mail-cím",
-        "MediumMobile": "Mobil"
+        "MediumMobile": "Mobil",
+        "PluginDescription": "Az Alerts bővítménnyel egyéni riasztásokat határozhat meg a Matomóban elérhető bármely jelentéshez és mutatóhoz.",
+        "SmsAlertContent": "A(z) %4$s webhelyhez tartozó %1$s riasztás aktiválódott, mert a(z) %3$s jelentés %2$s mutatója %5$s.",
+        "SmsAlertFromName": "Új riasztás",
+        "ValueDecreasedMoreThan": "%2$s értékről %3$s értékre csökkent, több mint %1$s értékkel",
+        "ValueIncreasedMoreThan": "%2$s értékről %3$s értékre nőtt, több mint %1$s értékkel",
+        "ValueIsGreaterThan": "%2$s, ami nagyobb, mint %1$s",
+        "ValueIsLessThan": "%2$s, ami kisebb, mint %1$s"
     }
 }
