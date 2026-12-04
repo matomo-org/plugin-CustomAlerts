@@ -33,6 +33,7 @@
         "FinalTaskRetryWarning": "Último reintento de la tarea de alertas. No se han podido procesar las siguientes alertas: %1$s",
         "IncreasesMoreThan": "aumenta más que",
         "InvalidComparableDate": "¡Los datos comparables no son válidos!",
+        "InvalidEmailReportParameter": "Seleccione \"Enviarme una copia\" o introduzca direcciones de correo electrónico válidas para enviar el informe.",
         "InvalidMetric": "¡La métrica indicada no existe para el informe indicado!",
         "InvalidMetricCondition": "La condición de la métrica no es un valor válido",
         "InvalidMetricValue": "El valor de la métrica debe ser numérico",
