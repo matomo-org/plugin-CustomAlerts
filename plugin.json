@@ -1,7 +1,7 @@
 {
     "name": "CustomAlerts",
     "description": "Create custom Alerts to be notified of important changes on your website or app! ",
-    "version": "6.0.5",
+    "version": "6.0.6",
     "require": {
         "matomo": ">=6.0.0-b2,<7.0.0-b1"
     },
