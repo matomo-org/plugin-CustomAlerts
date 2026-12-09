@@ -408,6 +408,8 @@ class ProcessorTest extends BaseTest
                 }
 
                 $this->assertSame('Other', $this->aggregateValueOf('Other'));
+                $this->assertSame('1,234', $this->aggregateValueOf('1,234'));
+                $this->assertSame('1 2', $this->aggregateValueOf('1 2'));
             }
         } finally {
             $translator->setCurrentLanguage($language);

@@ -373,9 +373,10 @@ class Processor
         $value = $dataRow->getColumn($metric);
 
         if ($value && is_string($value)) {
+            $isPercent = str_contains($value, '%') || str_contains($value, Piwik::translate('Intl_NumberSymbolPercent'));
             $value = str_replace(array('%', 's'), '', $value);
 
-            if (!is_numeric($value)) {
+            if ($isPercent && !is_numeric($value)) {
                 $value = $this->unformatNumber($value);
             }
         }
