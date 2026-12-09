@@ -465,6 +465,16 @@ class ProcessorTest extends BaseTest
         $this->assertShouldNotBeTriggered('increase_more_than', 31, 70, 100);
     }
 
+    public function test_shouldBeTriggered_MixedValues()
+    {
+        foreach (['greater_than', 'less_than', 'increase_more_than', 'decrease_more_than', 'percentage_increase_more_than', 'percentage_decrease_more_than'] as $condition) {
+            $this->assertShouldNotBeTriggered($condition, 1, 'abc', 'xyz');
+            $this->assertShouldNotBeTriggered($condition, 1, 'abc', null);
+            $this->assertShouldNotBeTriggered($condition, 1, null, 'abc');
+            $this->assertShouldNotBeTriggered($condition, 1, 5, 'abc');
+        }
+    }
+
     public function test_shouldBeTriggered_PercentageDecreaseMoreThan()
     {
         $this->assertShouldBeTriggered('percentage_decrease_more_than', 15, 70, 100);

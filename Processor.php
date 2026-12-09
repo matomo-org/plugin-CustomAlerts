@@ -446,6 +446,10 @@ class Processor
             return false;
         }
 
+        if ((!empty($valueNew) && !is_numeric($valueNew)) || (!empty($valueOld) && !is_numeric($valueOld))) {
+            return false;
+        }
+
         if (!empty($valueOld)) {
             $percentage = ((($valueNew / $valueOld) * 100) - 100);
         } else {
