@@ -374,9 +374,31 @@ class Processor
 
         if ($value && is_string($value)) {
             $value = str_replace(array('%', 's'), '', $value);
+
+            if (!is_numeric($value)) {
+                $value = $this->unformatNumber($value);
+            }
         }
 
         return $value;
+    }
+
+    private function unformatNumber(string $value): string
+    {
+        $number = str_replace(
+            [
+                Piwik::translate('Intl_NumberSymbolGroup'),
+                Piwik::translate('Intl_NumberSymbolPercent'),
+                Piwik::translate('Intl_NumberSymbolPlus'),
+                Piwik::translate('Intl_NumberSymbolMinus'),
+                Piwik::translate('Intl_NumberSymbolDecimal'),
+            ],
+            ['', '', '+', '-', '.'],
+            $value
+        );
+        $number = preg_replace('/[\s\p{Zs}\p{Cf}]+/u', '', $number);
+
+        return is_numeric($number) ? $number : $value;
     }
 
     /**

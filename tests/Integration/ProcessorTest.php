@@ -15,6 +15,7 @@ use Piwik\DataTable;
 use Piwik\DataTable\Row;
 use Piwik\Date;
 use Piwik\Log\LoggerInterface;
+use Piwik\NumberFormatter;
 use Piwik\Plugins\CustomAlerts\CustomAlerts;
 use Piwik\Plugins\CustomAlerts\Model;
 use Piwik\Plugins\CustomAlerts\Processor;
@@ -387,6 +388,38 @@ class ProcessorTest extends BaseTest
     public function test_getMetricFromTable_invalidMetric()
     {
         $this->assertAggregateToOneValue('NotValidMeTriC', '', '', null);
+    }
+
+    public function test_aggregateToOneValue_ShouldReadNumbersFormattedForTheCurrentLanguage()
+    {
+        $translator = StaticContainer::get('Piwik\Translation\Translator');
+        $language = $translator->getCurrentLanguage();
+
+        try {
+            foreach (['en', 'de', 'fr', 'ar'] as $lang) {
+                $translator->setCurrentLanguage($lang);
+
+                foreach ([11.4, -1234.5, 0] as $number) {
+                    $formatted = NumberFormatter::getInstance()->formatPercent($number, 1);
+                    $value = $this->aggregateValueOf($formatted);
+
+                    $this->assertTrue(is_numeric($value), $lang . ': ' . $formatted);
+                    $this->assertEquals($number, (float) $value, $lang . ': ' . $formatted);
+                }
+
+                $this->assertSame('Other', $this->aggregateValueOf('Other'));
+            }
+        } finally {
+            $translator->setCurrentLanguage($language);
+        }
+    }
+
+    private function aggregateValueOf($value)
+    {
+        $dataTable = new DataTable();
+        $dataTable->addRowFromArray(array(Row::COLUMNS => array('label' => 'one', 'rate' => $value)));
+
+        return $this->processor->aggregateToOneValue($dataTable, 'rate');
     }
 
     public function test_shouldBeTriggered_GreaterThan()
