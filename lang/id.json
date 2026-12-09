@@ -5,7 +5,7 @@
         "AlertCondition": "Kondisi Peringatan",
         "AlertDescriptionInlineHelp": "Masukkan deskripsi untuk memberikan konteks tambahan, seperti tujuan atau penggunaan.",
         "AlertDescriptionOptional": "Deskripsi (opsional)",
-        "AlertDescriptionPlaceholder": "Beritahu saya ketika kunjungan turun 40%",
+        "AlertDescriptionPlaceholder": "Beri tahu saya ketika kunjungan turun 40%%",
         "AlertDoesNotExist": "Peringatan dengan ID %d tidak ada!",
         "AlertMeWhen": "Peringatkan saya ketika",
         "AlertName": "Nama Peringatan",

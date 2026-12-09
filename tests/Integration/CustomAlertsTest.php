@@ -85,7 +85,7 @@ class CustomAlertsTest extends BaseTest
         $this->assertEquals(array(1, 3, 2), $siteIds);
     }
 
-    private function createAlert($name, $phoneNumbers, $idSites = array(1), $login = false)
+    private function createAlert($name, $phoneNumbers, $idSites = array(1), $login = false, $description = '')
     {
         $report = 'MultiSites_getOne';
         $emails = array('test1@example.com', 'test2@example.com');
@@ -116,7 +116,8 @@ class CustomAlertsTest extends BaseTest
             'Piwik',
             $mediums,
             '',
-            ''
+            '',
+            $description
         );
 
         return $this->model->getAlert($id);
@@ -139,6 +140,19 @@ class CustomAlertsTest extends BaseTest
         $this->assertOnlyPhoneNumberChanged(4, $alert4, array('123445679'));
         $this->assertOnlyPhoneNumberChanged(5, $alert5, array('123445679', '2384'));
         $this->assertOnlyPhoneNumberChanged(6, $alert6, array('123445679'));
+    }
+
+    public function test_removePhoneNumberFromAllAlerts_WithAlertsOfSeveralUsers()
+    {
+        $ownAlert   = $this->createAlert('Own', array('+123445679'), array(1), false, 'Alert description');
+        $otherAlert = $this->createAlert('Other', array('+123445679'), array(1), 'anotherLogin');
+
+        $this->plugin->removePhoneNumberFromAllAlerts('+123445679');
+
+        $own = $this->model->getAlert($ownAlert['idalert']);
+        $this->assertSame(array(), $own['phone_numbers']);
+        $this->assertSame('Alert description', $own['description']);
+        $this->assertSame(array('+123445679'), $this->model->getAlert($otherAlert['idalert'])['phone_numbers']);
     }
 
     private function assertOnlyPhoneNumberChanged($id, $alertBefore, $phoneNumbers)
