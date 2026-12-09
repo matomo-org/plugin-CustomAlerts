@@ -85,7 +85,7 @@ class CustomAlertsTest extends BaseTest
         $this->assertEquals(array(1, 3, 2), $siteIds);
     }
 
-    private function createAlert($name, $phoneNumbers, $idSites = array(1), $login = false)
+    private function createAlert($name, $phoneNumbers, $idSites = array(1), $login = false, $description = '')
     {
         $report = 'MultiSites_getOne';
         $emails = array('test1@example.com', 'test2@example.com');
@@ -116,7 +116,8 @@ class CustomAlertsTest extends BaseTest
             'Piwik',
             $mediums,
             '',
-            ''
+            '',
+            $description
         );
 
         return $this->model->getAlert($id);
@@ -143,9 +144,8 @@ class CustomAlertsTest extends BaseTest
 
     public function test_removePhoneNumberFromAllAlerts_WithAlertsOfSeveralUsers()
     {
-        $ownAlert   = $this->createAlert('Own', array('+123445679'));
+        $ownAlert   = $this->createAlert('Own', array('+123445679'), array(1), false, 'Alert description');
         $otherAlert = $this->createAlert('Other', array('+123445679'), array(1), 'anotherLogin');
-        Db::query('UPDATE ' . Common::prefixTable('alert') . ' SET description = ?', ['Alert description']);
 
         $this->plugin->removePhoneNumberFromAllAlerts('+123445679');
 
