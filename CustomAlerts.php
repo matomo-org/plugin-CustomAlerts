@@ -155,6 +155,10 @@ class CustomAlerts extends \Piwik\Plugin
         $alerts = $this->getAllAlerts();
 
         foreach ($alerts as $alert) {
+            if ($alert['login'] !== Piwik::getCurrentUserLogin()) {
+                continue;
+            }
+
             if (empty($alert['phone_numbers']) || !is_array($alert['phone_numbers'])) {
                 continue;
             }
@@ -180,7 +184,8 @@ class CustomAlerts extends \Piwik\Plugin
                     $alert['report_matched'],
                     $alert['report_mediums'],
                     $alert['slack_channel_id'],
-                    $alert['ms_teams_webhook_url']
+                    $alert['ms_teams_webhook_url'],
+                    $alert['description']
                 );
             }
         }

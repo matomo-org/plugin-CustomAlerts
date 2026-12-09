@@ -1,6 +1,6 @@
 ## Changelog
 
-* 6.0.6 - Updated translations
+* 6.0.6 - Updated translations, Security improvements
 * 6.0.5 - 2026-12-07 - Updated translations. Fixed duplicate alerts being created when the Save button was clicked several times while saving. Fixed `CustomAlerts.addAlert` and `CustomAlerts.editAlert` rejecting requests that omit `additionalEmails` or `phoneNumbers` or send them empty; missing, empty or null now means no entries, and any other value that is not a list is rejected with HTTP 400
 * 6.0.4 - 2026-11-30 - Improved validation of the alert ID in `CustomAlerts.getAlert`, `CustomAlerts.editAlert`, `CustomAlerts.deleteAlert` and `CustomAlerts.getValuesForAlertInPast`; a non-integer alert ID is now rejected with HTTP 400. Answered requests for another user's alert with HTTP 404, the same as for a missing alert, instead of HTTP 403, except for a superuser, who can list every user's alerts and is still answered with HTTP 403. Removed alerts left behind by a deleted user when a new user is created with the same login
 * 6.0.3 - 2026-11-23 - Updated translations
