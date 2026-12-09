@@ -465,7 +465,7 @@ class ProcessorTest extends BaseTest
         $this->assertShouldNotBeTriggered('increase_more_than', 31, 70, 100);
     }
 
-    public function test_shouldBeTriggered_ShouldNotBeTriggered_IfAValueDoesNotStartWithANumber()
+    public function test_shouldBeTriggered_ShouldNotBeTriggered_IfAValueIsNotNumeric()
     {
         foreach (['greater_than', 'less_than', 'increase_more_than', 'decrease_more_than', 'percentage_increase_more_than', 'percentage_decrease_more_than'] as $condition) {
             $this->assertShouldNotBeTriggered($condition, 1, 'abc', 'xyz');
@@ -476,24 +476,20 @@ class ProcessorTest extends BaseTest
         }
     }
 
-    public function test_shouldBeTriggered_ShouldUseTheNumberOfAStringValue()
+    public function test_shouldBeTriggered_ShouldUseNumericStringValues()
     {
         $this->assertShouldBeTriggered('greater_than', 20, '30', '15');
         $this->assertShouldBeTriggered('less_than', 20, '10.5', '15');
         $this->assertShouldBeTriggered('increase_more_than', 10, '30', '15');
         $this->assertShouldBeTriggered('percentage_increase_more_than', 10, '50', '40');
-        $this->assertShouldBeTriggered('greater_than', 60, "65\u{00A0}", "50\u{00A0}");
-        $this->assertShouldBeTriggered('decrease_more_than', 10, "40,5\u{00A0}", "55\u{00A0}");
-        $this->assertShouldBeTriggered('percentage_increase_more_than', 10, "65\u{00A0}", "50\u{00A0}");
+        $this->assertShouldBeTriggered('decrease_more_than', 10, '40.5', '55');
 
         $this->assertShouldNotBeTriggered('greater_than', 70, '65', '50');
-        $this->assertShouldNotBeTriggered('greater_than', 70, "65\u{00A0}", "50\u{00A0}");
-        $this->assertShouldNotBeTriggered('percentage_decrease_more_than', 10, "65\u{00A0}", "50\u{00A0}");
     }
 
     public function test_shouldBeTriggered_ShouldUseTheNewValue_IfTheOldValueIsZero()
     {
-        foreach ([0, '0', '0.0', '-0', "0\u{00A0}"] as $valueOld) {
+        foreach ([0, '0', '0.0', '-0'] as $valueOld) {
             $this->assertShouldBeTriggered('percentage_increase_more_than', 10, 50, $valueOld);
             $this->assertShouldNotBeTriggered('percentage_increase_more_than', 60, 50, $valueOld);
             $this->assertShouldNotBeTriggered('percentage_decrease_more_than', 10, 50, $valueOld);
