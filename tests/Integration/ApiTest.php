@@ -10,7 +10,9 @@
 namespace Piwik\Plugins\CustomAlerts\tests\Integration;
 
 use Piwik\API\Request;
+use Piwik\Common;
 use Piwik\Date;
+use Piwik\Db;
 use Piwik\Plugin\Manager;
 use Piwik\Tests\Framework\Fixture;
 use Piwik\Tests\Framework\Mock\FakeAccess;
@@ -446,6 +448,65 @@ class ApiTest extends BaseTest
         $this->assertSame([], $alert['additional_emails']);
         $this->assertSame([], $alert['phone_numbers']);
         $this->assertEquals(1, $alert['email_me']);
+    }
+
+    public function test_addAlert_ShouldStoreAdditionalEmailsAsAList()
+    {
+        $this->setSuperUser();
+
+        $id = $this->createAlert('MyCustomAlert', 'week', null, 'nb_visits', 'MultiSites_getOne', 'less_than', 'matches_exactly', array('test1@example.com', '', 'test2@example.com'));
+
+        $this->assertSame('["test1@example.com","test2@example.com"]', $this->getStoredAlertColumn($id, 'additional_emails'));
+        $this->assertSame(['test1@example.com', 'test2@example.com'], $this->api->getAlert($id)['additional_emails']);
+    }
+
+    public function test_addAlert_ShouldStoreReportMediumsAsAList()
+    {
+        $this->setSuperUser();
+
+        $id = $this->api->addAlert('MyCustomAlert', $this->idSite, 'week', 0, ['test1@example.com'], [], 'nb_visits', 'less_than', 5, 1, 'MultiSites_getOne', false, false, [1 => 'email']);
+
+        $this->assertSame('["email"]', $this->getStoredAlertColumn($id, 'report_mediums'));
+        $this->assertSame(['email'], $this->api->getAlert($id)['report_mediums']);
+    }
+
+    public function test_editAlert_ShouldStoreReportMediumsAsAList()
+    {
+        $this->setSuperUser();
+
+        $id = $this->createAlert('MyCustomAlert');
+        $this->api->editAlert($id, 'MyCustomAlert', $this->idSite, 'week', 0, ['test1@example.com'], [], 'nb_visits', 'less_than', 5, 1, 'MultiSites_getOne', false, false, [2 => 'mobile', 5 => 'email']);
+
+        $this->assertSame('["mobile","email"]', $this->getStoredAlertColumn($id, 'report_mediums'));
+        $this->assertSame(['mobile', 'email'], $this->api->getAlert($id)['report_mediums']);
+    }
+
+    /**
+     * @dataProvider getStoredListColumnValues
+     */
+    public function test_getAlert_ShouldReturnListColumnsAsLists(string $column, string $storedValue, ?array $expected)
+    {
+        $this->setSuperUser();
+
+        $id = $this->createAlert('MyCustomAlert');
+        Db::query('UPDATE ' . Common::prefixTable('alert') . ' SET ' . $column . ' = ? WHERE idalert = ?', [$storedValue, $id]);
+
+        $this->assertSame($expected, $this->api->getAlert($id)[$column]);
+    }
+
+    public function getStoredListColumnValues(): iterable
+    {
+        yield ['additional_emails', '{"0":"test1@example.com","2":"test2@example.com"}', ['test1@example.com', 'test2@example.com']];
+        yield ['additional_emails', '"test1@example.com"', []];
+        yield ['phone_numbers', '{"1":"+1234567890"}', ['+1234567890']];
+        yield ['phone_numbers', 'null', null];
+        yield ['report_mediums', '{"1":"email","3":"mobile"}', ['email', 'mobile']];
+        yield ['report_mediums', '1', []];
+    }
+
+    private function getStoredAlertColumn(int $idAlert, string $column): string
+    {
+        return Db::fetchOne('SELECT ' . $column . ' FROM ' . Common::prefixTable('alert') . ' WHERE idalert = ?', [$idAlert]);
     }
 
     public function test_addAlert_ShouldFail_IfDescriptionTooLong()

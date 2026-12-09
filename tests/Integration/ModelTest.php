@@ -341,6 +341,22 @@ class ModelTest extends BaseTest
         $this->assertEquals(array($expected), $triggeredAlerts);
     }
 
+    public function test_getTriggeredAlertsForPeriod_ShouldReturnListColumnsAsLists()
+    {
+        $this->model->triggerAlert(2, 1, 99, 48.519, Date::now()->getDatetime());
+        Db::query(
+            'UPDATE ' . Common::prefixTable('alert_triggered') . ' SET additional_emails = ?, phone_numbers = ?, report_mediums = ? WHERE idalert = ?',
+            ['{"1":"test1@example.com"}', '{"2":"0123456789"}', '{"1":"email","2":"mobile"}', 2]
+        );
+
+        $triggeredAlerts = $this->model->getTriggeredAlertsForPeriod('week', 'today');
+
+        $this->assertCount(1, $triggeredAlerts);
+        $this->assertSame(['test1@example.com'], $triggeredAlerts[0]['additional_emails']);
+        $this->assertSame(['0123456789'], $triggeredAlerts[0]['phone_numbers']);
+        $this->assertSame(['email', 'mobile'], $triggeredAlerts[0]['report_mediums']);
+    }
+
     public function test_triggerAlert_ShouldIncreaseId()
     {
         $this->model->triggerAlert(2, 1, 99, 48.519, Date::now()->getDatetime());
