@@ -431,6 +431,8 @@ class ProcessorTest extends BaseTest
         $this->assertShouldBeTriggered('less_than', 20, 10, 30);
         $this->assertShouldBeTriggered('less_than', 20, 0, 0);
         $this->assertShouldBeTriggered('less_than', 20, null, null);
+        $this->assertShouldBeTriggered('less_than', 20, '', null);
+        $this->assertShouldBeTriggered('less_than', 20, '', 15);
 
         $this->assertShouldNotBeTriggered('less_than', 20, 30, null);
         $this->assertShouldNotBeTriggered('less_than', 20, 30, 30);
@@ -473,6 +475,8 @@ class ProcessorTest extends BaseTest
             $this->assertShouldNotBeTriggered($condition, 1, null, 'abc');
             $this->assertShouldNotBeTriggered($condition, 1, 5, 'abc');
             $this->assertShouldNotBeTriggered($condition, 1, 'abc', 5);
+            $this->assertSame($this->shouldBeTriggered($condition, 1, null, 5), $this->shouldBeTriggered($condition, 1, '', 5));
+            $this->assertSame($this->shouldBeTriggered($condition, 1, 5, null), $this->shouldBeTriggered($condition, 1, 5, ''));
         }
     }
 

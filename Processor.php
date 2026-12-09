@@ -451,7 +451,7 @@ class Processor
         }
 
         if ((float) $valueOld != 0) {
-            $percentage = ((($valueNew / $valueOld) * 100) - 100);
+            $percentage = ((((float) $valueNew / (float) $valueOld) * 100) - 100);
         } else {
             $percentage = $valueNew;
         }
@@ -464,9 +464,9 @@ class Processor
             case 'less_than':
                 return ($valueNew < $metricMatched);
             case 'decrease_more_than':
-                return (($valueOld - $valueNew) > $metricMatched);
+                return (((float) $valueOld - (float) $valueNew) > $metricMatched);
             case 'increase_more_than':
-                return (($valueNew - $valueOld) > $metricMatched);
+                return (((float) $valueNew - (float) $valueOld) > $metricMatched);
             case 'percentage_decrease_more_than':
                 return ((-1 * $metricMatched) > $percentage && $percentage < 0);
             case 'percentage_increase_more_than':
