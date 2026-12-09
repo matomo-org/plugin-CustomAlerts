@@ -225,7 +225,7 @@ class API extends \Piwik\Plugin\API
             }
         }
 
-        return array_filter($additionalEmails);
+        return array_values(array_filter($additionalEmails));
     }
 
     private function filterPhoneNumbers($phoneNumbers)

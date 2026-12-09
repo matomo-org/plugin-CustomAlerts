@@ -10,7 +10,9 @@
 namespace Piwik\Plugins\CustomAlerts\tests\Integration;
 
 use Piwik\API\Request;
+use Piwik\Common;
 use Piwik\Date;
+use Piwik\Db;
 use Piwik\Plugin\Manager;
 use Piwik\Tests\Framework\Fixture;
 use Piwik\Tests\Framework\Mock\FakeAccess;
@@ -446,6 +448,27 @@ class ApiTest extends BaseTest
         $this->assertSame([], $alert['additional_emails']);
         $this->assertSame([], $alert['phone_numbers']);
         $this->assertEquals(1, $alert['email_me']);
+    }
+
+    public function test_addAlert_ShouldStoreAdditionalEmailsAsAList()
+    {
+        $this->setSuperUser();
+
+        $id = $this->createAlert('MyCustomAlert', 'week', null, 'nb_visits', 'MultiSites_getOne', 'less_than', 'matches_exactly', array('test1@example.com', '', 'test2@example.com'));
+
+        $stored = Db::fetchOne('SELECT additional_emails FROM ' . Common::prefixTable('alert') . ' WHERE idalert = ?', [$id]);
+        $this->assertSame('["test1@example.com","test2@example.com"]', $stored);
+        $this->assertSame(['test1@example.com', 'test2@example.com'], $this->api->getAlert($id)['additional_emails']);
+    }
+
+    public function test_getAlert_ShouldReturnAdditionalEmailsAsAList()
+    {
+        $this->setSuperUser();
+
+        $id = $this->createAlert('MyCustomAlert');
+        Db::query('UPDATE ' . Common::prefixTable('alert') . ' SET additional_emails = ? WHERE idalert = ?', ['{"0":"test1@example.com","2":"test2@example.com"}', $id]);
+
+        $this->assertSame(['test1@example.com', 'test2@example.com'], $this->api->getAlert($id)['additional_emails']);
     }
 
     public function test_addAlert_ShouldFail_IfDescriptionTooLong()

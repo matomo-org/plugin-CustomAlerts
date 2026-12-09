@@ -129,7 +129,8 @@ class Model
     private function completeAlerts($alerts)
     {
         foreach ($alerts as &$alert) {
-            $alert['additional_emails'] = json_decode($alert['additional_emails']);
+            $additionalEmails = json_decode($alert['additional_emails'], true);
+            $alert['additional_emails'] = is_array($additionalEmails) ? array_values($additionalEmails) : $additionalEmails;
             $alert['phone_numbers']     = json_decode($alert['phone_numbers']);
             $alert['report_mediums']     = json_decode($alert['report_mediums']);
             $alert['email_me']          = (int)$alert['email_me'];
