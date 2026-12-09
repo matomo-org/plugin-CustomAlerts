@@ -446,11 +446,11 @@ class Processor
             return false;
         }
 
-        if ((!empty($valueNew) && !is_numeric($valueNew)) || (!empty($valueOld) && !is_numeric($valueOld))) {
+        if (!$this->normalizeValue($valueNew) || !$this->normalizeValue($valueOld)) {
             return false;
         }
 
-        if (!empty($valueOld)) {
+        if ((float) $valueOld != 0) {
             $percentage = ((($valueNew / $valueOld) * 100) - 100);
         } else {
             $percentage = $valueNew;
@@ -474,6 +474,25 @@ class Processor
         }
 
         throw new \Exception('Metric condition is not supported');
+    }
+
+    /**
+     * @param mixed $value Replaced by the number at the start of the value if it is a string that is not numeric.
+     * @return bool False if the value is not empty and does not start with a number.
+     */
+    private function normalizeValue(&$value): bool
+    {
+        if (empty($value) || is_numeric($value)) {
+            return true;
+        }
+
+        if (!is_string($value) || !preg_match('/^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/', $value, $matches)) {
+            return false;
+        }
+
+        $value = (float) $matches[0];
+
+        return true;
     }
 
     private function needsBothValuesToTrigger($alert)
