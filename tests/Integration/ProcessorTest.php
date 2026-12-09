@@ -15,6 +15,7 @@ use Piwik\DataTable;
 use Piwik\DataTable\Row;
 use Piwik\Date;
 use Piwik\Log\LoggerInterface;
+use Piwik\NumberFormatter;
 use Piwik\Plugins\CustomAlerts\CustomAlerts;
 use Piwik\Plugins\CustomAlerts\Model;
 use Piwik\Plugins\CustomAlerts\Processor;
@@ -389,6 +390,40 @@ class ProcessorTest extends BaseTest
         $this->assertAggregateToOneValue('NotValidMeTriC', '', '', null);
     }
 
+    public function test_aggregateToOneValue_ShouldReadNumbersFormattedForTheCurrentLanguage()
+    {
+        $translator = StaticContainer::get('Piwik\Translation\Translator');
+        $language = $translator->getCurrentLanguage();
+
+        try {
+            foreach (['en', 'de', 'fr', 'ar'] as $lang) {
+                $translator->setCurrentLanguage($lang);
+
+                foreach ([11.4, -1234.5, 0] as $number) {
+                    $formatted = NumberFormatter::getInstance()->formatPercent($number, 1);
+                    $value = $this->aggregateValueOf($formatted);
+
+                    $this->assertTrue(is_numeric($value), $lang . ': ' . $formatted);
+                    $this->assertEquals($number, (float) $value, $lang . ': ' . $formatted);
+                }
+
+                $this->assertSame('Other', $this->aggregateValueOf('Other'));
+                $this->assertSame('1,234', $this->aggregateValueOf('1,234'));
+                $this->assertSame('1 2', $this->aggregateValueOf('1 2'));
+            }
+        } finally {
+            $translator->setCurrentLanguage($language);
+        }
+    }
+
+    private function aggregateValueOf($value)
+    {
+        $dataTable = new DataTable();
+        $dataTable->addRowFromArray(array(Row::COLUMNS => array('label' => 'one', 'rate' => $value)));
+
+        return $this->processor->aggregateToOneValue($dataTable, 'rate');
+    }
+
     public function test_shouldBeTriggered_GreaterThan()
     {
         $this->assertShouldBeTriggered('greater_than', 20, 30, null);
@@ -431,6 +466,8 @@ class ProcessorTest extends BaseTest
         $this->assertShouldBeTriggered('less_than', 20, 10, 30);
         $this->assertShouldBeTriggered('less_than', 20, 0, 0);
         $this->assertShouldBeTriggered('less_than', 20, null, null);
+        $this->assertShouldBeTriggered('less_than', 20, '', null);
+        $this->assertShouldBeTriggered('less_than', 20, '', 15);
 
         $this->assertShouldNotBeTriggered('less_than', 20, 30, null);
         $this->assertShouldNotBeTriggered('less_than', 20, 30, 30);
@@ -463,6 +500,39 @@ class ProcessorTest extends BaseTest
         $this->assertShouldNotBeTriggered('increase_more_than', 29, 70, 70);
         $this->assertShouldNotBeTriggered('increase_more_than', 29, 70, 100);
         $this->assertShouldNotBeTriggered('increase_more_than', 31, 70, 100);
+    }
+
+    public function test_shouldBeTriggered_ShouldNotBeTriggered_IfAValueIsNotNumeric()
+    {
+        foreach (['greater_than', 'less_than', 'increase_more_than', 'decrease_more_than', 'percentage_increase_more_than', 'percentage_decrease_more_than'] as $condition) {
+            $this->assertShouldNotBeTriggered($condition, 1, 'abc', 'xyz');
+            $this->assertShouldNotBeTriggered($condition, 1, 'abc', null);
+            $this->assertShouldNotBeTriggered($condition, 1, null, 'abc');
+            $this->assertShouldNotBeTriggered($condition, 1, 5, 'abc');
+            $this->assertShouldNotBeTriggered($condition, 1, 'abc', 5);
+            $this->assertSame($this->shouldBeTriggered($condition, 1, null, 5), $this->shouldBeTriggered($condition, 1, '', 5));
+            $this->assertSame($this->shouldBeTriggered($condition, 1, 5, null), $this->shouldBeTriggered($condition, 1, 5, ''));
+        }
+    }
+
+    public function test_shouldBeTriggered_ShouldUseNumericStringValues()
+    {
+        $this->assertShouldBeTriggered('greater_than', 20, '30', '15');
+        $this->assertShouldBeTriggered('less_than', 20, '10.5', '15');
+        $this->assertShouldBeTriggered('increase_more_than', 10, '30', '15');
+        $this->assertShouldBeTriggered('percentage_increase_more_than', 10, '50', '40');
+        $this->assertShouldBeTriggered('decrease_more_than', 10, '40.5', '55');
+
+        $this->assertShouldNotBeTriggered('greater_than', 70, '65', '50');
+    }
+
+    public function test_shouldBeTriggered_ShouldUseTheNewValue_IfTheOldValueIsZero()
+    {
+        foreach ([0, '0', '0.0', '-0'] as $valueOld) {
+            $this->assertShouldBeTriggered('percentage_increase_more_than', 10, 50, $valueOld);
+            $this->assertShouldNotBeTriggered('percentage_increase_more_than', 60, 50, $valueOld);
+            $this->assertShouldNotBeTriggered('percentage_decrease_more_than', 10, 50, $valueOld);
+        }
     }
 
     public function test_shouldBeTriggered_PercentageDecreaseMoreThan()

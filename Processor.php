@@ -373,10 +373,33 @@ class Processor
         $value = $dataRow->getColumn($metric);
 
         if ($value && is_string($value)) {
+            $isPercent = str_contains($value, '%') || str_contains($value, Piwik::translate('Intl_NumberSymbolPercent'));
             $value = str_replace(array('%', 's'), '', $value);
+
+            if ($isPercent && !is_numeric($value)) {
+                $value = $this->unformatNumber($value);
+            }
         }
 
         return $value;
+    }
+
+    private function unformatNumber(string $value): string
+    {
+        $number = str_replace(
+            [
+                Piwik::translate('Intl_NumberSymbolGroup'),
+                Piwik::translate('Intl_NumberSymbolPercent'),
+                Piwik::translate('Intl_NumberSymbolPlus'),
+                Piwik::translate('Intl_NumberSymbolMinus'),
+                Piwik::translate('Intl_NumberSymbolDecimal'),
+            ],
+            ['', '', '+', '-', '.'],
+            $value
+        );
+        $number = preg_replace('/[\s\p{Zs}\p{Cf}]+/u', '', $number);
+
+        return is_numeric($number) ? $number : $value;
     }
 
     /**
@@ -446,8 +469,12 @@ class Processor
             return false;
         }
 
-        if (!empty($valueOld)) {
-            $percentage = ((($valueNew / $valueOld) * 100) - 100);
+        if ((!empty($valueNew) && !is_numeric($valueNew)) || (!empty($valueOld) && !is_numeric($valueOld))) {
+            return false;
+        }
+
+        if ((float) $valueOld != 0) {
+            $percentage = ((((float) $valueNew / (float) $valueOld) * 100) - 100);
         } else {
             $percentage = $valueNew;
         }
@@ -460,9 +487,9 @@ class Processor
             case 'less_than':
                 return ($valueNew < $metricMatched);
             case 'decrease_more_than':
-                return (($valueOld - $valueNew) > $metricMatched);
+                return (((float) $valueOld - (float) $valueNew) > $metricMatched);
             case 'increase_more_than':
-                return (($valueNew - $valueOld) > $metricMatched);
+                return (((float) $valueNew - (float) $valueOld) > $metricMatched);
             case 'percentage_decrease_more_than':
                 return ((-1 * $metricMatched) > $percentage && $percentage < 0);
             case 'percentage_increase_more_than':
