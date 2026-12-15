@@ -113,7 +113,7 @@ class CustomAlerts extends \Piwik\Plugin
 
         foreach ($alerts as $alert) {
             if ((string) $alert['login'] === (string) $userLogin) {
-                $model->deleteAlert($alert['idalert']);
+                $model->deleteAlert($alert['idalert'], (string) $alert['login']);
             }
         }
     }
@@ -143,7 +143,7 @@ class CustomAlerts extends \Piwik\Plugin
 
             if (false !== $key) {
                 unset($alert['id_sites'][$key]);
-                $model->setSiteIds($alert['idalert'], array_values($alert['id_sites']));
+                $model->setSiteIds($alert['idalert'], array_values($alert['id_sites']), (string) $alert['login']);
 
                 // TODO also delete logs
             }
@@ -181,7 +181,9 @@ class CustomAlerts extends \Piwik\Plugin
                     $alert['report_matched'],
                     $alert['report_mediums'],
                     $alert['slack_channel_id'],
-                    $alert['ms_teams_webhook_url']
+                    $alert['ms_teams_webhook_url'],
+                    $alert['description'],
+                    (string) $alert['login']
                 );
             }
         }
@@ -327,7 +329,7 @@ class CustomAlerts extends \Piwik\Plugin
             $alertId = $alert['idalert'];
             $alertSites = $alert['id_sites'];
             if (empty(array_diff($alertSites, $idSites))) {
-                $model->deleteAlert($alertId);
+                $model->deleteAlert($alertId, (string) $alert['login']);
             } else {
                 $model->deleteTriggeredAlertsForUserAndSites($alertId, $idSites, $userLogin);
                 $model->deleteAlertSitesForSites($alertId, $idSites);

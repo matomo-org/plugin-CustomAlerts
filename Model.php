@@ -307,23 +307,55 @@ class Model
         return $idAlert;
     }
 
-    public function setSiteIds($idAlert, $idSites)
+    /**
+     * @param int|string  $idAlert
+     * @param int[]       $idSites
+     * @param string|null $login When given, the sites are only changed while the alert is owned by this login.
+     */
+    public function setSiteIds($idAlert, $idSites, ?string $login = null)
     {
         $idAlert = (int) $idAlert;
-        $this->removeAllSites($idAlert);
+        $this->removeAllSites($idAlert, $login);
 
         $db = $this->getDb();
         foreach ($idSites as $idSite) {
-            $db->insert(Common::prefixTable('alert_site'), array(
-                'idalert' => intval($idAlert),
-                'idsite'  => intval($idSite)
-            ));
+            if (null === $login) {
+                $db->insert(Common::prefixTable('alert_site'), array(
+                    'idalert' => intval($idAlert),
+                    'idsite'  => intval($idSite)
+                ));
+                continue;
+            }
+
+            $db->query(
+                "INSERT INTO " . Common::prefixTable('alert_site') . " (idalert, idsite)"
+                . " SELECT idalert, ? FROM " . Common::prefixTable('alert') . " WHERE idalert = ? AND login = ?",
+                [intval($idSite), $idAlert, $login]
+            );
         }
     }
 
-    private function removeAllSites($idAlert)
+    private function removeAllSites(int $idAlert, ?string $login = null): void
     {
-        $this->getDb()->query("DELETE FROM " . Common::prefixTable("alert_site") . " WHERE idalert = ?", array((int) $idAlert));
+        $this->deleteRowsOfAlert('alert_site', $idAlert, $login);
+    }
+
+    /**
+     * Deletes the rows of a table that belong to an alert. When a login is given, they are only deleted
+     * while the alert is owned by that login.
+     */
+    private function deleteRowsOfAlert(string $table, int $idAlert, ?string $login): void
+    {
+        $sql  = "DELETE FROM " . Common::prefixTable($table) . " WHERE idalert = ?";
+        $bind = [$idAlert];
+
+        if (null !== $login) {
+            $sql   .= " AND EXISTS (SELECT 1 FROM " . Common::prefixTable('alert') . " a WHERE a.idalert = ? AND a.login = ?)";
+            $bind[] = $idAlert;
+            $bind[] = $login;
+        }
+
+        $this->getDb()->query($sql, $bind);
     }
 
     /**
@@ -346,11 +378,13 @@ class Model
      * @param array $reportMediums
      * @param string $slackChannelID
      * @param string $msTeamsWebhookUrl
+     * @param string $description
+     * @param string|null $login When given, the alert is only changed while it is owned by this login.
      *
      * @return int
      * @throws \Exception
      */
-    public function updateAlert($idAlert, $name, $idSites, $period, $emailMe, $additionalEmails, $phoneNumbers, $metric, $metricCondition, $metricValue, $comparedTo, $reportUniqueId, $reportCondition, $reportValue, $reportMediums, $slackChannelID, $msTeamsWebhookUrl, $description = '')
+    public function updateAlert($idAlert, $name, $idSites, $period, $emailMe, $additionalEmails, $phoneNumbers, $metric, $metricCondition, $metricValue, $comparedTo, $reportUniqueId, $reportCondition, $reportValue, $reportMediums, $slackChannelID, $msTeamsWebhookUrl, $description = '', ?string $login = null)
     {
         $alert = array(
             'name'              => $name,
@@ -373,9 +407,13 @@ class Model
 
         $db = $this->getDb();
         $idAlert = (int) $idAlert;
-        $db->update(Common::prefixTable('alert'), $alert, "idalert = " . $idAlert);
+        $where = ['idalert = ?' => $idAlert];
+        if (null !== $login) {
+            $where['login = ?'] = $login;
+        }
+        $db->update(Common::prefixTable('alert'), $alert, $where);
 
-        $this->setSiteIds($idAlert, $idSites);
+        $this->setSiteIds($idAlert, $idSites, $login);
 
         return $idAlert;
     }
@@ -384,16 +422,25 @@ class Model
      * Delete alert by id.
      *
      * @param int $idAlert
+     * @param string|null $login When given, the alert is only deleted while it is owned by this login.
      *
      * @throws \Exception In case alert does not exist or not enough permission
      */
-    public function deleteAlert($idAlert)
+    public function deleteAlert($idAlert, ?string $login = null)
     {
         $idAlert = (int) $idAlert;
-        $db = $this->getDb();
-        $db->query("DELETE FROM " . Common::prefixTable("alert") . " WHERE idalert = ?", array($idAlert));
-        $db->query("DELETE FROM " . Common::prefixTable("alert_triggered") . " WHERE idalert = ?", array($idAlert));
-        $this->removeAllSites($idAlert);
+
+        // dependent rows first, the alert row that the owner condition is checked against last
+        $this->deleteRowsOfAlert('alert_triggered', $idAlert, $login);
+        $this->removeAllSites($idAlert, $login);
+
+        $sql  = "DELETE FROM " . Common::prefixTable("alert") . " WHERE idalert = ?";
+        $bind = [$idAlert];
+        if (null !== $login) {
+            $sql   .= " AND login = ?";
+            $bind[] = $login;
+        }
+        $this->getDb()->query($sql, $bind);
     }
 
     public function triggerAlert($idAlert, $idSite, $valueNew, $valueOld, $datetime)
