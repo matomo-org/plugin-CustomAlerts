@@ -236,6 +236,7 @@ class ModelTest extends BaseTest
 
         $this->editAlert($id, 'Changed', 'day', array($this->idSite), 'nb_visits', 'MultiSites_getOne', 'Changed description', 'superUserLogin');
         $this->model->setSiteIds($id, array($this->idSite), 'superUserLogin');
+        $this->model->deleteAlertSitesForSites($id, array($this->idSite2), 'superUserLogin');
         $this->model->deleteAlert($id, 'superUserLogin');
 
         $this->assertIsAlert($id, 'OtherUsersAlert', 'month', array($this->idSite2), 'otherUser');
@@ -546,6 +547,14 @@ class ModelTest extends BaseTest
         sort($expectedOtherSites);
         sort($actualOtherSites);
         $this->assertEquals($expectedOtherSites, $actualOtherSites);
+    }
+
+    public function test_deleteAlertSitesForSites_WithOwner_ShouldRemoveOnlySpecifiedSites()
+    {
+        $this->model->deleteAlertSitesForSites(2, array($this->idSite2), 'superUserLogin');
+
+        $alert = $this->model->getAlert(2);
+        $this->assertEquals(array($this->idSite), $alert['id_sites']);
     }
 
     public function testGetTriggeredAlertsFromPastNHours()
