@@ -332,7 +332,7 @@ class CustomAlerts extends \Piwik\Plugin
                 $model->deleteAlert($alertId, (string) $alert['login']);
             } else {
                 $model->deleteTriggeredAlertsForUserAndSites($alertId, $idSites, $userLogin);
-                $model->deleteAlertSitesForSites($alertId, $idSites);
+                $model->deleteAlertSitesForSites($alertId, $idSites, (string) $alert['login']);
             }
         }
     }

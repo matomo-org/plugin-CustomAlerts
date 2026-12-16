@@ -519,14 +519,24 @@ class Model
         );
     }
 
-    public function deleteAlertSitesForSites($idAlert, $idSites)
+    /**
+     * @param int|string  $idAlert
+     * @param array       $idSites
+     * @param string|null $login When given, the sites are only removed while the alert is owned by this login.
+     */
+    public function deleteAlertSitesForSites($idAlert, $idSites, ?string $login = null)
     {
         $db = $this->getDb();
         $placeholders = Common::getSqlStringFieldsArray($idSites);
         $bind = array_merge(array($idAlert), $idSites);
-        $db->query(
-            "DELETE FROM " . Common::prefixTable("alert_site") . " WHERE idalert = ? AND idsite in (" . $placeholders . " )",
-            $bind
-        );
+        $sql = "DELETE FROM " . Common::prefixTable("alert_site") . " WHERE idalert = ? AND idsite in (" . $placeholders . " )";
+
+        if (null !== $login) {
+            $sql   .= " AND EXISTS (SELECT 1 FROM " . Common::prefixTable('alert') . " a WHERE a.idalert = ? AND a.login = ?)";
+            $bind[] = $idAlert;
+            $bind[] = $login;
+        }
+
+        $db->query($sql, $bind);
     }
 }
