@@ -81,7 +81,7 @@ class CustomAlertsTest extends BaseTest
         $this->assertEquals(array(1, 3, 2), $siteIds);
     }
 
-    private function createAlert($name, $phoneNumbers, $idSites = array(1), $login = false)
+    private function createAlert($name, $phoneNumbers, $idSites = array(1), $login = false, $description = '')
     {
         $report = 'MultiSites_getOne';
         $emails = array('test1@example.com', 'test2@example.com');
@@ -112,7 +112,8 @@ class CustomAlertsTest extends BaseTest
             'Piwik',
             $mediums,
             '',
-            ''
+            '',
+            $description
         );
 
         return $this->model->getAlert($id);
@@ -122,7 +123,7 @@ class CustomAlertsTest extends BaseTest
     {
         $alert1 = $this->createAlert('Initial1', array());
         $alert2 = $this->createAlert('Initial2', null);
-        $alert3 = $this->createAlert('Initial3', array('+123445679'));
+        $alert3 = $this->createAlert('Initial3', array('+123445679'), array(1), false, 'Alert description');
         $alert4 = $this->createAlert('Initial4', array('123445679'));
         $alert5 = $this->createAlert('Initial5', array('123445679', '2384'));
         $alert6 = $this->createAlert('Initial6', array('+123445679', '123445679'));
