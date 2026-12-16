@@ -355,7 +355,7 @@ class API extends \Piwik\Plugin\API
 
         $metricValue = Common::forceDotAsSeparatorForDecimalPoint((float)$metricValue);
 
-        return $this->getModel()->updateAlert($idAlert, $name, $idSites, $period, $emailMe, $additionalEmails, $phoneNumbers, $metric, $metricCondition, $metricValue, $comparedTo, $reportUniqueId, $reportCondition, $reportValue, $reportMediums, $slackChannelID, $msTeamsWebhookUrl, $description);
+        return $this->getModel()->updateAlert($idAlert, $name, $idSites, $period, $emailMe, $additionalEmails, $phoneNumbers, $metric, $metricCondition, $metricValue, $comparedTo, $reportUniqueId, $reportCondition, $reportValue, $reportMediums, $slackChannelID, $msTeamsWebhookUrl, $description, $this->getLoginOfCheckedAlertOwner());
     }
 
     /**
@@ -370,7 +370,16 @@ class API extends \Piwik\Plugin\API
         // make sure alert exists and user has permission to read
         $this->getAlert($idAlert);
 
-        $this->getModel()->deleteAlert($idAlert);
+        $this->getModel()->deleteAlert($idAlert, $this->getLoginOfCheckedAlertOwner());
+    }
+
+    /**
+     * The owner that getAlert() requires an alert to have, even for a superuser. Writes after that check
+     * are limited to alerts of this owner.
+     */
+    private function getLoginOfCheckedAlertOwner(): string
+    {
+        return (string) Piwik::getCurrentUserLogin();
     }
 
     /**
