@@ -182,7 +182,8 @@ class ModelTest extends BaseTest
         $idSites = null,
         $metric = 'nb_visits',
         $report = 'MultiSites_getOne',
-        $description = ''
+        $description = '',
+        ?string $login = null
     ) {
         if (is_null($idSites)) {
             $idSites = $this->idSite;
@@ -212,9 +213,63 @@ class ModelTest extends BaseTest
             ['email', 'mobile'],
             '',
             '',
-            $description
+            $description,
+            $login
         );
         return $id;
+    }
+
+    public function test_editAlert_WithOwner_ShouldUpdateAlertAndSites()
+    {
+        $id = $this->editAlert(2, 'MyCustomAlert', 'day', array($this->idSite2), 'nb_visits', 'MultiSites_getOne', 'Updated description', 'superUserLogin');
+        $this->assertEquals(2, $id);
+
+        $this->assertIsAlert(2, 'MyCustomAlert', 'day', array($this->idSite2), 'superUserLogin', 'nb_visits', 'less_than', 5, 'MultiSites_getOne', 'matches_exactly', 'Piwik', 'Updated description');
+    }
+
+    public function test_writesWithOwner_ShouldNotChangeAnAlertOfAnotherOwner()
+    {
+        $this->model->deleteAlert(3);
+        $id = $this->createAlert('OtherUsersAlert', 'month', array($this->idSite2), 'nb_visits', 'MultiSites_getOne', 'otherUser');
+        $this->assertEquals(3, $id);
+        $this->model->triggerAlert($id, $this->idSite2, 99, 48, Date::now()->getDatetime());
+
+        $this->editAlert($id, 'Changed', 'day', array($this->idSite), 'nb_visits', 'MultiSites_getOne', 'Changed description', 'superUserLogin');
+        $this->model->setSiteIds($id, array($this->idSite), 'superUserLogin');
+        $this->model->deleteAlertSitesForSites($id, array($this->idSite2), 'superUserLogin');
+        $this->model->deleteAlert($id, 'superUserLogin');
+
+        $this->assertIsAlert($id, 'OtherUsersAlert', 'month', array($this->idSite2), 'otherUser');
+        $this->assertEquals(1, $this->countTriggeredAlerts($id));
+    }
+
+    public function test_setSiteIds_WithOwner_ShouldUpdateSites()
+    {
+        $this->model->setSiteIds(2, array($this->idSite2), 'superUserLogin');
+
+        $alert = $this->model->getAlert(2);
+        $this->assertEquals(array($this->idSite2), $alert['id_sites']);
+    }
+
+    public function test_deleteAlert_WithOwner_ShouldRemoveAlertWithItsSitesAndTriggeredAlertsOnly()
+    {
+        $this->model->triggerAlert(1, $this->idSite, 99, 48, Date::now()->getDatetime());
+        $this->model->triggerAlert(2, $this->idSite, 99, 48, Date::now()->getDatetime());
+
+        $this->model->deleteAlert(2, 'superUserLogin');
+
+        $this->assertEmpty($this->model->getAlert(2));
+        $this->assertEquals(0, Db::fetchOne('SELECT COUNT(*) FROM ' . Common::prefixTable('alert_site') . ' WHERE idalert = 2'));
+        $this->assertEquals(0, $this->countTriggeredAlerts(2));
+
+        $otherAlert = $this->model->getAlert(1);
+        $this->assertEquals(array($this->idSite), $otherAlert['id_sites']);
+        $this->assertEquals(1, $this->countTriggeredAlerts(1));
+    }
+
+    private function countTriggeredAlerts(int $idAlert): int
+    {
+        return (int) Db::fetchOne('SELECT COUNT(*) FROM ' . Common::prefixTable('alert_triggered') . ' WHERE idalert = ?', array($idAlert));
     }
 
     public function test_setSiteId_ShouldUpdateExistingSiteIds()
@@ -476,6 +531,14 @@ class ModelTest extends BaseTest
         sort($expectedOtherSites);
         sort($actualOtherSites);
         $this->assertEquals($expectedOtherSites, $actualOtherSites);
+    }
+
+    public function test_deleteAlertSitesForSites_WithOwner_ShouldRemoveOnlySpecifiedSites()
+    {
+        $this->model->deleteAlertSitesForSites(2, array($this->idSite2), 'superUserLogin');
+
+        $alert = $this->model->getAlert(2);
+        $this->assertEquals(array($this->idSite), $alert['id_sites']);
     }
 
     public function testGetTriggeredAlertsFromPastNHours()

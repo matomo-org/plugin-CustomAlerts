@@ -11,6 +11,8 @@ namespace Piwik\Plugins\CustomAlerts\tests\Integration;
 
 use Piwik\API\Request;
 use Piwik\Date;
+use Piwik\Piwik;
+use Piwik\Plugins\CustomAlerts\Model;
 use Piwik\Tests\Framework\Mock\FakeAccess;
 
 /**
@@ -381,6 +383,32 @@ class ApiTest extends BaseTest
         $this->assertEquals(2, $id);
 
         $this->assertIsAlert(2, 'MyCustomAlert', 'day', array(1), 'superUserLogin', 'nb_visits', 'less_than', 5, 'MultiSites_getOne', 'matches_exactly', 'Piwik', 'Updated description');
+    }
+
+    public function test_editAlert_ShouldOnlyWriteToAnAlertOfTheCheckedOwner()
+    {
+        $this->setSuperUser();
+
+        $replaced = false;
+        Piwik::addAction('CustomAlerts.validateReportParameters', function () use (&$replaced) {
+            if ($replaced) {
+                return;
+            }
+            $replaced = true;
+
+            $model = new Model();
+            $model->deleteAlert(3);
+            $model->createAlert('OtherOwnersAlert', [$this->idSite2], 'otherUser', 'month', 0, ['test1@example.com', 'test2@example.com'], [], 'nb_visits', 'less_than', 5, 1, 'MultiSites_getOne', 'matches_exactly', 'Piwik', ['email', 'mobile'], '', '');
+        });
+
+        $this->editAlert(3, 'MyCustomAlert', 'day', $this->idSite);
+
+        $this->assertTrue($replaced);
+        $alert = (new Model())->getAlert(3);
+        $this->assertSame('OtherOwnersAlert', $alert['name']);
+        $this->assertSame('otherUser', $alert['login']);
+        $this->assertSame('month', $alert['period']);
+        $this->assertEquals([$this->idSite2], $alert['id_sites']);
     }
 
     public function test_getAlert_ShouldLoadAlertAndRelatedWebsiteIds_IfExists()
