@@ -1,5 +1,6 @@
 ## Changelog
 
+* 6.0.8 - Updated translations
 * 6.0.7 - 2026-12-21 - Updated translations. Security improvements
 * 6.0.6 - 2026-12-14 - Updated translations. Security improvements. Fixed alert descriptions being cleared when a phone number is removed
 * 6.0.5 - 2026-12-07 - Updated translations. Fixed duplicate alerts being created when the Save button was clicked several times while saving. Fixed `CustomAlerts.addAlert` and `CustomAlerts.editAlert` rejecting requests that omit `additionalEmails` or `phoneNumbers` or send them empty; missing, empty or null now means no entries, and any other value that is not a list is rejected with HTTP 400
