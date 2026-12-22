@@ -138,6 +138,19 @@ class CustomAlertsTest extends BaseTest
         $this->assertOnlyPhoneNumberChanged(6, $alert6, array('123445679'));
     }
 
+    public function test_removePhoneNumberFromAllAlerts_WithAlertsOfSeveralUsers()
+    {
+        $ownAlert   = $this->createAlert('Own', array('+123445679'), array(1), false, 'Alert description');
+        $otherAlert = $this->createAlert('Other', array('+123445679'), array(1), 'anotherLogin');
+
+        $this->plugin->removePhoneNumberFromAllAlerts('+123445679');
+
+        $own = $this->model->getAlert($ownAlert['idalert']);
+        $this->assertSame(array(), $own['phone_numbers']);
+        $this->assertSame('Alert description', $own['description']);
+        $this->assertSame(array('+123445679'), $this->model->getAlert($otherAlert['idalert'])['phone_numbers']);
+    }
+
     private function assertOnlyPhoneNumberChanged($id, $alertBefore, $phoneNumbers)
     {
         $alert = $this->model->getAlert($id);
