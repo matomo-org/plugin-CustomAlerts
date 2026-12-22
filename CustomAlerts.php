@@ -154,8 +154,13 @@ class CustomAlerts extends \Piwik\Plugin
     {
         $model  = $this->getModel();
         $alerts = $this->getAllAlerts();
+        $login  = (string) Piwik::getCurrentUserLogin();
 
         foreach ($alerts as $alert) {
+            if ((string) $alert['login'] !== $login) {
+                continue;
+            }
+
             if (empty($alert['phone_numbers']) || !is_array($alert['phone_numbers'])) {
                 continue;
             }
