@@ -1,5 +1,6 @@
 ## Changelog
 
+* 5.3.7 - Security improvements
 * 5.3.6 - 2026-12-21 - Security improvements. Fixed alert descriptions being cleared when a phone number is removed
 * 5.3.5 - 2026-11-30 - Improved validation of the alert ID in `CustomAlerts.getAlert`, `CustomAlerts.editAlert`, `CustomAlerts.deleteAlert` and `CustomAlerts.getValuesForAlertInPast`; a non-integer alert ID is now rejected. Answered requests for another user's alert with the same error as for a missing alert, except for a superuser, who can list every user's alerts and is still told they are not the owner
 * 5.3.4 - 2026-11-23 - Updated translations

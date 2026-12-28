@@ -129,15 +129,26 @@ class Model
     private function completeAlerts($alerts)
     {
         foreach ($alerts as &$alert) {
-            $alert['additional_emails'] = json_decode($alert['additional_emails']);
-            $alert['phone_numbers']     = json_decode($alert['phone_numbers']);
-            $alert['report_mediums']     = json_decode($alert['report_mediums']);
+            $alert['additional_emails'] = $this->decodeList($alert['additional_emails']);
+            $alert['phone_numbers']     = $this->decodeList($alert['phone_numbers']);
+            $alert['report_mediums']    = $this->decodeList($alert['report_mediums']);
             $alert['email_me']          = (int)$alert['email_me'];
             $alert['compared_to']       = (int)$alert['compared_to'];
             $alert['id_sites']          = $this->getDefinedSiteIds($alert['idalert']);
         }
 
         return $alerts;
+    }
+
+    private function decodeList($json): ?array
+    {
+        $decoded = json_decode((string) $json, true);
+
+        if (is_array($decoded)) {
+            return array_values($decoded);
+        }
+
+        return $decoded === null ? null : [];
     }
 
     private function getDefinedSiteIds($idAlert)

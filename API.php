@@ -184,7 +184,7 @@ class API extends \Piwik\Plugin\API
             }
         }
 
-        return array_filter($additionalEmails);
+        return array_values(array_filter($additionalEmails));
     }
 
     private function filterPhoneNumbers($phoneNumbers)
@@ -202,9 +202,10 @@ class API extends \Piwik\Plugin\API
         return array_values($phoneNumbers);
     }
 
-    private function checkAlert($idSites, $name, $description, $period, &$emailMe, &$additionalEmails, &$phoneNumbers, &$slackChannelID, &$msTeamsWebhookUrl, $metricCondition, $metricValue, $comparedTo, $reportCondition, $reportUniqueId, $reportMediums)
+    private function checkAlert($idSites, $name, $description, $period, &$emailMe, &$additionalEmails, &$phoneNumbers, &$slackChannelID, &$msTeamsWebhookUrl, $metricCondition, $metricValue, $comparedTo, $reportCondition, $reportUniqueId, &$reportMediums)
     {
         Piwik::checkUserHasViewAccess($idSites);
+        $reportMediums = array_values($reportMediums);
         $additionalEmails = in_array('email', $reportMediums) ? $this->filterAdditionalEmails($additionalEmails) : [];
         $phoneNumbers = in_array('mobile', $reportMediums) ? $this->filterPhoneNumbers($phoneNumbers) : [];
         $emailMe = in_array('email', $reportMediums) && $emailMe;
