@@ -414,10 +414,10 @@ class Processor
 
         $value = Common::unsanitizeInputValue($value);
         if ('matches_regex' != $condition && 'does_not_match_regex' != $condition) {
-            $value = str_replace(array('?', '+', '*'), array('\?', '\+', '\*'), $value);
+            // no delimiter here, the Pattern filter escapes it itself
+            $value = preg_quote($value);
         }
 
-        // Some escaping?
         switch ($condition) {
             case 'matches_any':
                 return;

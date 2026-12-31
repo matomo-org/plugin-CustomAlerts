@@ -297,6 +297,34 @@ class ProcessorTest extends BaseTest
         $this->assertFilterResult('does_not_match_exactly', 'AllMatChIng', array(10, 33, 90, 65, 67, 100));
     }
 
+    /**
+     * @dataProvider getValuesWithRegexCharacters
+     */
+    public function test_filterDataTable_treatsValueAsText_unlessConditionIsRegex($condition, $value, $expectedLabels)
+    {
+        $dataTable = new DataTable();
+        foreach (['Product (new)', 'Product new', 'a.b', 'axb', '/shop/x', 'US$'] as $label) {
+            $dataTable->addRow(new Row([Row::COLUMNS => ['label' => $label]]));
+        }
+
+        $this->processor->filterDataTable($dataTable, $condition, $value);
+
+        $this->assertSame($expectedLabels, array_values($dataTable->getColumn('label')));
+    }
+
+    public function getValuesWithRegexCharacters()
+    {
+        return [
+            ['matches_exactly', 'Product (new)', ['Product (new)']],
+            ['does_not_match_exactly', 'a.b', ['Product (new)', 'Product new', 'axb', '/shop/x', 'US$']],
+            ['contains', 'a.b', ['a.b']],
+            ['does_not_contain', '(new', ['Product new', 'a.b', 'axb', '/shop/x', 'US$']],
+            ['starts_with', '/shop', ['/shop/x']],
+            ['ends_with', 'US$', ['US$']],
+            ['matches_regex', '^Product \\(', ['Product (new)']],
+        ];
+    }
+
     public function test_filterDataTable_Condition_MatchesRegex()
     {
         $this->assertFilterResult('matches_regex', '3test', array(33, 65, 67));
